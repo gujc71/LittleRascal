@@ -37,19 +37,12 @@ function markSolved(slug){
 }
 function clearSolved(){ try{ localStorage.removeItem('LittleRascal:solved'); }catch(e){} }
 
-/* PWA: 서비스 워커 등록(오프라인 플레이) + 게임 화면에서도 설치할 수 있게 manifest 연결.
+/* PWA: 서비스 워커 등록(오프라인 플레이). 앱 설치 안내는 index.html에서만 한다.
+   게임 화면에는 manifest를 붙이지 않으므로 브라우저가 게임 화면에서 설치를 권하지 않는다.
    경로는 이 스크립트(games/lib/common.js) 위치를 기준으로 사이트 루트를 찾는다. file://에서는 건너뛴다. */
 (function(){
   var me = document.currentScript;
-  if(!me || !/^https?:$/.test(location.protocol)) return;
+  if(!me || !/^https?:$/.test(location.protocol) || !('serviceWorker' in navigator)) return;
   var root = new URL('../../', me.src);
-  if(!document.querySelector('link[rel="manifest"]')){
-    var l = document.createElement('link'); l.rel = 'manifest'; l.href = new URL('manifest.webmanifest', root).href;
-    document.head.appendChild(l);
-  }
-  if('serviceWorker' in navigator){
-    window.addEventListener('load', function(){
-      navigator.serviceWorker.register(new URL('sw.js', root).href, { scope: root.pathname }).catch(function(){});
-    });
-  }
+  navigator.serviceWorker.register(new URL('sw.js', root).href, { scope: root.pathname }).catch(function(){});
 })();

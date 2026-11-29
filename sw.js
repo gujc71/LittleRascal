@@ -4,7 +4,7 @@
  * - HTML은 네트워크 우선(새 버전을 바로 보여 주고, 오프라인이면 저장본), 나머지는 저장본을 먼저 보여 주고 뒤에서 갱신한다.
  * - 저장 방식 자체를 바꿨을 때만 VERSION을 올린다. 그러면 예전 저장소는 지워진다.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'littlerascal-' + VERSION;
 const FONT_CACHE = 'littlerascal-fonts';
 
