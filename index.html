@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e23a58">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="개구쟁이들">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>개구쟁이들 · 어린이 추리 게임 9편</title>
 <meta name="description" content="변명 속 모순을 짚어 설득하고, 쪽지를 보낸 친구를 찾고, ○✕ 격자를 채우는 어린이 추리 게임 9편. 설치도 로그인도 없이 브라우저에서 한 편당 5~10분.">
 <meta property="og:type" content="website">
@@ -102,11 +109,35 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
 /* 게임을 추가할 때는 이 배열에 항목 하나만 넣으면 됩니다. 빌드도 서버도 필요 없습니다. */
 var GAMES = [
   {
+    slug: 'hidden-birds',
+    bonus: true,
+    title: '가을날 당현천 <em>나무</em>',
+    ctx: '가을 당현천 산책길',
+    desc: '당현천을 걷던 소율이 눈에 알록달록 단풍잎 사이로 새들이 보여요. 모두 몇 마리인지 찾아 주세요. 3레벨마다 도토리 세기 보너스도 있어요.',
+    tags: ['숨은그림', '시간 제한', '기록 도전']
+  },
+  {
+    slug: 'dad-phone-call',
+    bonus: true,
+    title: '아빠 초등시절 <em>전화하기</em>',
+    ctx: '스마트폰이 없던 시절 · 다이얼 전화기',
+    desc: '친구 집 전화번호를 수첩에서 외운 뒤, 다이얼을 돌려 친구들과 모두 통화해 보세요.',
+    tags: ['기억력', '다이얼 전화', '단계 3개']
+  },
+  {
     slug: 'snack-shop-hunt',
     title: '몽이네 분식에 <em>두고 간 물건 찾기</em>',
     ctx: '하교 시간이 지난 학교 앞 분식점',
     desc: '친구들이 두고 간 분실물 아홉 개를 찾아 주세요. 몇개는 다른 물건 밑에 숨어 있어 치워 봐야 보여요.',
     tags: ['숨은 그림', '분실물', '기록 도전']
+  },
+  {
+    slug: 'trihex',
+    bonus: true,
+    title: '번외 - 트라이헥스 <em>삼각 퍼즐</em>',
+    ctx: '육각 판 위의 삼각 블록',
+    desc: '삼각 조각을 끌어다 육각 판에 채우고, 한 줄을 가득 채우면 사라져요. 300점을 모으면 다음 섬이 열려요.',
+    tags: ['블록 퍼즐', '레벨 5개', '기록 도전']
   },  
   {
     slug: 'dog-ate-homework',
@@ -179,6 +210,14 @@ var GAMES = [
     tags: ['논리 퍼즐', '○✕ 격자']
   },
   {
+    slug: 'bookshelf-hunt',
+    bonus: true,
+    title: '번외 - 책장 속 <em>책 찾기</em>',
+    ctx: '벽 한가득 꽂힌 책장 앞',
+    desc: '제시된 책 5권을 빽빽한 책장에서 찾아보세요. 분류 이름표를 따라가면 더 빨리 찾을 수 있어요.',
+    tags: ['책 찾기', '분류', '기록 도전']
+  },
+  {
     slug: 'confession-note',
     title: '<em>고백 쪽지</em>의 주인은?',
     ctx: '6학년 3반 · 월요일 아침',
@@ -199,14 +238,6 @@ var GAMES = [
     ctx: '고조선부터 일제 강점기까지',
     desc: '풀고 싶은 시대를 골라 가로·세로 문제를 풀어 보세요. 낱말을 모두 맞히면 그 시대 역사 박사가 됩니다.',
     tags: ['낱말 퍼즐', '한국사', '시대 6개']
-  },
-  {
-    slug: 'bookshelf-hunt',
-    bonus: true,
-    title: '번외 - 책장 속 <em>책 찾기</em>',
-    ctx: '벽 한가득 꽂힌 책장 앞',
-    desc: '제시된 책 5권을 빽빽한 책장에서 찾아보세요. 분류 이름표를 따라가면 더 빨리 찾을 수 있어요.',
-    tags: ['책 찾기', '분류', '기록 도전']
   },
   {
     slug: 'spelling-ox-speed',

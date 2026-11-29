@@ -1,0 +1,19 @@
+{
+  "name": "개구쟁이들 · 어린이 추리 게임",
+  "short_name": "개구쟁이들",
+  "description": "변명 속 모순을 짚어 설득하고, 쪽지를 보낸 친구를 찾고, ○✕ 격자를 채우는 어린이 추리 게임 모음.",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f7fd",
+  "theme_color": "#e23a58",
+  "categories": ["games", "education", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

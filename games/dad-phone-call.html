@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시연이 아빠 초등시절 전화하기 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#fbf3df; --ink:#3a2a1e; --wall:#ead6b0; --wall2:#e2cba0;
+    --red:#c0392b; --green:#2e7d4f; --wood:#8a5a36;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Gowun Dodum",sans-serif; color:var(--ink);
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 18px, transparent 18px 36px),
+      radial-gradient(circle at 20% 10%, #f4e4c2, var(--wall) 60%, var(--wall2));
+    min-height:100%;
+  }
+  header{text-align:center;padding:18px 12px 4px}
+  header h1{font-family:"Jua",sans-serif;font-weight:400;font-size:clamp(22px,4.2vw,36px);margin:0;letter-spacing:1px;color:#5a3418;text-shadow:0 2px 0 #fff6}
+  header p{margin:6px 0 0;font-size:14px;opacity:.75}
+  .stage{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start;padding:10px 14px 30px;max-width:1040px;margin:0 auto;position:relative}
+  .phoneWrap{flex:1 1 420px;max-width:500px;position:relative}
+  svg#phone{overflow:visible;width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  #handset{transition:transform .45s cubic-bezier(.3,1.4,.5,1);transform-origin:250px 140px}
+  #handset.lifted{transform:translate(-22px,-26px) rotate(-8deg)}
+  .dialHint{text-align:center;font-size:13px;opacity:.7;margin-top:-4px}
+
+  .panel{flex:1 1 340px;max-width:440px;display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 3px 0 #c9ad7c,0 8px 18px rgba(80,50,20,.18);border:1px solid #e3cfa6}
+  .status{display:flex;justify-content:space-between;align-items:center;font-family:"Jua";font-size:18px}
+  .hearts span{font-size:22px;margin-left:2px;transition:all .3s}
+  .hearts span.lost{filter:grayscale(1);opacity:.25;transform:scale(.8)}
+  .mission{font-family:"Jua";font-size:clamp(22px,3.6vw,28px);text-align:center;color:#7a2f12;line-height:1.3}
+  .mission small{display:block;font-family:"Gowun Dodum";font-size:13px;color:var(--ink);opacity:.7;margin-top:4px}
+  .dialed{display:flex;justify-content:center;gap:5px;margin:4px 0 2px}
+  .dialed .slot{width:30px;height:42px;border-bottom:3px solid #b9935d;font-family:"Nanum Pen Script";font-size:40px;line-height:42px;text-align:center;color:#2d4fa0}
+  .dialed .dash{font-family:"Nanum Pen Script";font-size:36px;line-height:42px;color:#b9935d}
+  .btnRow{display:flex;gap:8px;justify-content:center;margin-top:8px}
+  button{font-family:"Jua";font-size:17px;border:none;border-radius:10px;padding:10px 16px;cursor:pointer;background:#5a3418;color:#fff7e6;box-shadow:0 3px 0 #2e1a0b;transition:transform .08s}
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 #2e1a0b}
+  button.light{background:#efe0bf;color:var(--ink);box-shadow:0 3px 0 #c5a774}
+  button:disabled{opacity:.45;cursor:default}
+  .bubbleCard{min-height:116px;display:flex;flex-direction:column;justify-content:center}
+  .speaker{font-family:"Jua";font-size:15px;color:#7a5a3a;margin-bottom:4px}
+  .bubble{font-size:19px;line-height:1.45}
+  .bubble.ok{color:var(--green);font-family:"Jua";font-size:22px}
+  .bubble.bad{color:var(--red);font-family:"Jua";font-size:24px}
+  .bubble.ring{font-family:"Jua";font-size:22px;color:#6b4a2b;animation:wob .5s ease-in-out infinite alternate}
+  .note{font-size:13px;opacity:.7;margin-top:6px}
+  #callPop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);opacity:0;pointer-events:none;z-index:9;
+    width:min(88vw,460px);background:var(--paper);border-radius:22px;padding:22px 24px 20px;text-align:center;
+    box-shadow:0 0 0 6px rgba(255,255,255,.55),0 18px 50px rgba(40,20,5,.45);border:3px solid #c9ad7c;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+  #callPop.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #callPop .pSpeaker{font-family:"Jua";font-size:20px;color:#7a5a3a;margin-bottom:6px}
+  #callPop .pText{font-size:22px;line-height:1.45}
+  #callPop .pText.ok{color:var(--green);font-family:"Jua";font-size:28px}
+  #callPop .pText.bad{color:var(--red);font-family:"Jua";font-size:40px}
+  #callPop .pText.ring{font-family:"Jua";font-size:32px;color:#6b4a2b;animation:wob .5s ease-in-out infinite alternate}
+  #callPop .pNote{font-size:15px;opacity:.75;margin-top:8px}
+  #callPop.bad{border-color:var(--red)} #callPop.ok{border-color:var(--green)}
+  @keyframes wob{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+  .sound{font-size:16px;background:#efe0bf;box-shadow:0 2px 0 #c5a774;padding:6px 10px}
+
+  /* overlays */
+  .overlay{position:fixed;inset:0;background:rgba(58,35,15,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;backdrop-filter:blur(2px)}
+  .overlay.hidden{display:none}
+  .modal{background:var(--paper);border-radius:18px;max-width:520px;width:100%;padding:22px 22px 20px;box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:94vh;overflow:auto}
+  .modal h2{font-family:"Jua";font-weight:400;margin:0 0 10px;font-size:26px;color:#5a3418;text-align:center}
+  .modal p{line-height:1.6;margin:8px 0}
+  .modal ul{padding-left:20px;line-height:1.7;margin:8px 0}
+  .levels button small{font-family:"Gowun Dodum";font-size:13px;opacity:.85}
+  .levels{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .notebook{
+    background:
+      linear-gradient(90deg,transparent 46px,#e8a0a0 46px,#e8a0a0 48px,transparent 48px),
+      repeating-linear-gradient(#fffdf6 0 43px,#b8cbe6 43px 44px);
+    border-radius:8px;padding:10px 14px 6px 60px;border:1px solid #d9c9a6;position:relative;margin:10px 0;
+  }
+  .notebook .row{display:flex;justify-content:space-between;align-items:center;height:44px;font-family:"Nanum Pen Script";font-size:32px;color:#24407e}
+  .notebook .row .nm{color:#3a2a1e}
+  .notebook .row .mark{font-family:"Jua";font-size:16px;margin-left:8px}
+  .notebook .title{font-family:"Nanum Pen Script";font-size:30px;height:44px;line-height:44px;color:#9b3b2a}
+  .timer{height:12px;background:#e6d6b4;border-radius:6px;overflow:hidden;margin:8px 0}
+  .timer i{display:block;height:100%;background:linear-gradient(90deg,#d35b3a,#e9a23b);width:100%;transition:width .2s linear}
+  .center{text-align:center}
+  .big{font-size:56px;text-align:center;margin:4px 0}
+</style>
+<style>.title-back{color:inherit;text-decoration:none;margin-right:.3em}.title-back:hover{opacity:.7}</style>
+</head>
+<body>
+<header>
+  <h1><a class="title-back" href="../index.html" aria-label="게임 목록으로">←</a>☎ 시연이 아빠 초등시절 전화하기 게임</h1>
+</header>
+
+<div class="stage">
+  <div class="phoneWrap">
+    <svg id="phone" viewBox="0 40 500 460" aria-label="다이얼 전화기">
+      <defs>
+        <linearGradient id="bakelite" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4a362b"/>
+          <stop offset=".45" stop-color="#1f1510"/>
+          <stop offset="1" stop-color="#0b0706"/>
+        </linearGradient>
+        <linearGradient id="bakeliteSide" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#000" stop-opacity=".55"/>
+          <stop offset=".2" stop-color="#000" stop-opacity="0"/>
+          <stop offset=".8" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+        </linearGradient>
+        <radialGradient id="plate" cx=".45" cy=".4" r=".7">
+          <stop offset="0" stop-color="#fffdf6"/>
+          <stop offset="1" stop-color="#d9d3c4"/>
+        </radialGradient>
+        <radialGradient id="chrome" cx=".35" cy=".3" r=".85">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset=".45" stop-color="#c9c9c9"/>
+          <stop offset=".8" stop-color="#8b8b8b"/>
+          <stop offset="1" stop-color="#5e5e5e"/>
+        </radialGradient>
+        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f4f4f4"/><stop offset="1" stop-color="#7c7c7c"/>
+        </linearGradient>
+        <mask id="holeMask"></mask>
+        <radialGradient id="face" cx=".4" cy=".3" r=".8">
+          <stop offset="0" stop-color="#3d2c23"/><stop offset="1" stop-color="#120c09"/>
+        </radialGradient>
+        <linearGradient id="handsetGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#55402f"/><stop offset=".5" stop-color="#21170f"/><stop offset="1" stop-color="#0a0706"/>
+        </linearGradient>
+      </defs>
+
+      <!-- shadow -->
+      <ellipse cx="250" cy="486" rx="215" ry="13" fill="#000" opacity=".25"/>
+
+      <!-- cord (behind body) -->
+      <path id="cord" fill="none" stroke="#141010" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- body: low rounded dome -->
+      <path id="bodyShape" d="M58 452 C 54 392, 74 300, 102 242 C 114 218, 132 206, 158 202 L 176 162 Q 182 148 198 148 L 302 148 Q 318 148 324 162 L 342 202 C 368 206, 386 218, 398 242 C 426 300, 446 392, 442 452 Q 440 474, 412 476 L 88 476 Q 60 474 58 452 Z" fill="url(#bakelite)"/>
+      <path d="M58 452 C 54 392, 74 300, 102 242 C 114 218, 132 206, 158 202 L 176 162 Q 182 148 198 148 L 302 148 Q 318 148 324 162 L 342 202 C 368 206, 386 218, 398 242 C 426 300, 446 392, 442 452 Q 440 474, 412 476 L 88 476 Q 60 474 58 452 Z" fill="url(#bakeliteSide)"/>
+      <!-- sloped front face where the dial sits -->
+      <ellipse cx="250" cy="338" rx="150" ry="128" fill="#000" opacity=".28"/>
+      <ellipse cx="250" cy="330" rx="146" ry="124" fill="url(#face)"/>
+      <!-- glossy highlights -->
+      <path d="M86 420 C 86 360, 100 300, 122 256" stroke="#fff" stroke-opacity=".16" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M150 214 Q 200 206 250 206" stroke="#fff" stroke-opacity=".2" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M196 156 L 300 156" stroke="#fff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- base plinth & drawer -->
+      <path d="M60 452 Q 62 474 88 476 L 412 476 Q 438 474 440 452 Z" fill="#070504"/>
+      <rect x="62" y="447" width="376" height="5" rx="2" fill="#2e211b"/>
+      <rect x="200" y="456" width="100" height="16" rx="3" fill="#120c0a" stroke="#3b2c24"/>
+      <rect x="236" y="462" width="28" height="4" rx="2" fill="#4a3a30"/>
+
+      <!-- dial on the sloped face (slightly foreshortened) -->
+      <g id="dial" transform="translate(250 330) scale(.96 .88)">
+        <circle r="132" fill="#1a120e"/>
+        <circle r="128" fill="url(#plate)" stroke="#9c958a" stroke-width="2"/>
+        <g id="plateNums"></g>
+        <g id="rot">
+          <circle r="112" fill="url(#chrome)" mask="url(#holeMask)"/>
+          <g id="rims"></g>
+        </g>
+        <circle r="44" fill="#fffaf0" stroke="#a49d90" stroke-width="2"/>
+        <text y="-8" text-anchor="middle" font-family="Jua" font-size="15" fill="#7a2f12">시연이 아빠네</text>
+        <text y="14" text-anchor="middle" font-family="Nanum Pen Script" font-size="22" fill="#24407e">☎ 우리집</text>
+        <g id="stop"></g>
+      </g>
+
+      <!-- handset: heavy, resting on the cradle -->
+      <g id="handset">
+        <path d="M30 162 C 24 114, 60 94, 110 90 C 160 86, 200 78, 250 78 C 300 78, 340 86, 390 90 C 440 94, 476 114, 470 162 C 466 198, 422 210, 386 204 C 356 198, 342 180, 336 160 C 300 150, 200 150, 164 160 C 158 180, 144 198, 114 204 C 78 210, 34 198, 30 162 Z" fill="url(#handsetGrad)"/>
+        <!-- cup undersides for volume -->
+        <path d="M36 168 C 44 196, 90 206, 118 198 C 140 192, 154 178, 160 162 C 120 176, 70 178, 36 168 Z" fill="#000" opacity=".45"/>
+        <path d="M464 168 C 456 196, 410 206, 382 198 C 360 192, 346 178, 340 162 C 380 176, 430 178, 464 168 Z" fill="#000" opacity=".45"/>
+        <!-- highlights -->
+        <path d="M130 92 C 190 84, 310 84, 370 92" stroke="#fff" stroke-opacity=".32" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M44 150 C 44 122, 66 106, 96 100" stroke="#fff" stroke-opacity=".22" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M404 100 C 434 106, 456 122, 456 150" stroke="#fff" stroke-opacity=".22" stroke-width="6" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="panel">
+    <div class="card status">
+      <div>통화 성공 <span id="score">0</span>/<span id="total">5</span></div>
+      <div style="display:flex;align-items:center;gap:10px"><div class="hearts" id="hearts">기회 <span>☎</span><span>☎</span><span>☎</span></div><button class="sound" id="soundBtn" title="소리 켜기/끄기">🔊</button></div>
+    </div>
+    <div class="card">
+      <div class="mission" id="mission">게임을 시작하세요<small>친구들의 전화번호를 외워야 해요</small></div>
+      <div class="dialed" id="dialed"></div>
+      <div class="btnRow">
+        <button class="light" id="hangBtn">🔁 끊고 다시 걸기</button>
+        <button class="light" id="hintBtn">📒 수첩 보기 <span id="hintLeft"></span></button>
+      </div>
+    </div>
+    <div class="card bubbleCard">
+      <div class="speaker" id="speaker"></div>
+      <div class="bubble" id="bubble">따르릉~ 수화기를 들고 다이얼을 돌려 볼까요?</div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+</div>
+
+<div id="callPop" aria-live="polite"><div class="pSpeaker"></div><div class="pText"></div><div class="pNote"></div></div>
+
+<!-- start -->
+<div class="overlay" id="startOv">
+  <div class="modal">
+    <h2>☎ 친구네 집에 전화 걸기</h2>
+    <p>시연이네 아빠가 초등학교에 다니던 시절에는 스마트폰이 없었어요. 집에만 전화기가 있어서, 친구 집 전화번호를 <b>머릿속에 외우고</b> 있어야 했지요.</p>
+    <ul>
+      <li>친구 집 전화번호를 외워요. 난이도에 따라 <b>3개 · 5개 · 7개</b>!</li>
+      <li>불러주는 친구의 번호를 다이얼로 돌려서 전화해요.</li>
+      <li>맞으면 친구가 반갑게 받아요 😊</li>
+    </ul>
+    <p class="center">난이도를 골라 시작하세요</p>
+    <div class="levels">
+      <button data-count="3" data-sec="40" data-lvl="쉬움">쉬움<br><small>번호 3개 · 40초</small></button>
+      <button data-count="5" data-sec="60" data-lvl="보통">보통<br><small>번호 5개 · 60초</small></button>
+      <button data-count="7" data-sec="70" data-lvl="어려움">어려움<br><small>번호 7개 · 70초</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- memorize -->
+<div class="overlay hidden" id="memoOv">
+  <div class="modal">
+    <h2 id="memoTitle">📒 전화번호 수첩</h2>
+    <p class="center" id="memoSub">수첩을 덮기 전에 잘 외워 두세요!</p>
+    <div class="timer"><i id="timerBar"></i></div>
+    <div class="notebook" id="memoBook"></div>
+    <div class="center"><span id="memoSec" style="font-family:Jua;font-size:18px;margin-right:10px"></span><button id="memoDone">다 외웠어요! 수첩 덮기</button></div>
+  </div>
+</div>
+
+<!-- end -->
+<div class="overlay hidden" id="endOv">
+  <div class="modal">
+    <div class="big" id="endEmoji">🎉</div>
+    <h2 id="endTitle"></h2>
+    <p class="center" id="endText"></p>
+    <div class="notebook" id="endBook"></div>
+    <div class="levels">
+      <button id="againBtn">새 친구들로 다시 하기</button>
+      <button onclick="location.href='../index.html'">게임 목록으로</button>
+    </div>
+  </div>
+</div>
+
+<script src="lib/common.js"></script>
+<script>
+(() => {
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const $ = id => document.getElementById(id);
+
+  /* ---------- dial geometry ---------- */
+  const HR = 84, HOLE = 19, STOP_ANG = 74;
+  const holeAngle = n => 60 - (n + 1) * 30;    // n = 1..10  (10 means digit 0)
+  const maxRot = n => (n + 1) * 30;
+  const digitOf = n => n % 10;
+  const polar = (deg, r) => [r * Math.cos(deg * Math.PI / 180), r * Math.sin(deg * Math.PI / 180)];
+
+  (function buildDial() {
+    const mask = $("holeMask"), nums = $("plateNums"), rims = $("rims"), stop = $("stop");
+    mask.setAttribute("maskUnits", "userSpaceOnUse");
+    mask.setAttribute("x", -140); mask.setAttribute("y", -140);
+    mask.setAttribute("width", 280); mask.setAttribute("height", 280);
+    let html = '<circle r="112" fill="white"/>';
+    let rimHtml = "", numHtml = "";
+    for (let n = 1; n <= 10; n++) {
+      const [x, y] = polar(holeAngle(n), HR);
+      html += `<circle cx="${x}" cy="${y}" r="${HOLE}" fill="black"/>`;
+      rimHtml += `<circle cx="${x}" cy="${y}" r="${HOLE}" fill="none" stroke="#4a4a4a" stroke-width="2"/>`;
+      rimHtml += `<circle cx="${x}" cy="${y}" r="${HOLE + 1.5}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>`;
+      numHtml += `<text x="${x}" y="${y + 8}" text-anchor="middle" font-family="Jua" font-size="22" fill="#1d1d1d">${digitOf(n)}</text>`;
+      const [ox, oy] = polar(holeAngle(n), 120);
+      numHtml += `<text x="${ox}" y="${oy + 5}" text-anchor="middle" font-family="Jua" font-size="13" fill="#3b3b3b">${digitOf(n)}</text>`;
+    }
+    mask.innerHTML = html; rims.innerHTML = rimHtml; nums.innerHTML = numHtml;
+    const [a1, b1] = polar(STOP_ANG, 92), [a2, b2] = polar(STOP_ANG, 131);
+    stop.innerHTML =
+      `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="#2c2c2c" stroke-width="10" stroke-linecap="round"/>` +
+      `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="url(#metal)" stroke-width="7" stroke-linecap="round"/>`;
+    // coiled cord
+    let d = "M40 190", px = 40, py = 190;
+    for (let i = 1; i <= 26; i++) {
+      const t = i / 26, x = 40 - 30 * t - Math.sin(t * Math.PI) * 14, y = 190 + 250 * t;
+      d += ` Q ${(px + x) / 2 + (i % 2 ? -10 : 10)} ${(py + y) / 2} ${x} ${y}`;
+      px = x; py = y;
+    }
+    $("cord").setAttribute("d", d);
+  })();
+
+  const svg = $("phone"), dialG = $("dial"), rotG = $("rot");
+  let rot = 0, drag = null, animating = false;
+  const setRot = r => { rot = r; rotG.setAttribute("transform", `rotate(${r})`); };
+
+  function local(e) {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(dialG.getScreenCTM().inverse());
+  }
+  const norm = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a; };
+  const angOf = p => Math.atan2(p.y, p.x) * 180 / Math.PI;
+
+  function canDial() { return G.phase === "play" && !animating && G.dialed.length < 7; }
+
+  svg.addEventListener("pointerdown", e => {
+    if (!canDial()) return;
+    const p = local(e), dist = Math.hypot(p.x, p.y), a = angOf(p);
+    if (dist < 58 || dist > 110) return;
+    let hit = null;
+    for (let n = 1; n <= 10; n++) if (Math.abs(norm(a - holeAngle(n))) < 15) hit = n;
+    if (!hit) return;
+    ensureAudio();
+    drag = { n: hit, total: 0, prev: a };
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const a = angOf(local(e));
+    drag.total += norm(a - drag.prev); drag.prev = a;
+    const before = Math.floor(rot / 30);
+    setRot(Math.max(0, Math.min(maxRot(drag.n), drag.total)));
+    if (Math.floor(rot / 30) > before) clickSnd(.06);
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const { n, total } = drag; drag = null;
+    if (rot >= maxRot(n) - 8) { setRot(maxRot(n)); releaseDial(n, true); }
+    else releaseDial(n, false);
+  };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  function animateTo(target, speed) {   // speed deg/sec
+    return new Promise(res => {
+      const start = rot, dist = target - start, dur = Math.abs(dist) / speed * 1000;
+      const t0 = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - t0) / (dur || 1));
+        setRot(start + dist * t);
+        onRotTick && onRotTick(rot);
+        if (t < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  let onRotTick = null;
+
+  async function releaseDial(n, ok) {
+    animating = true;
+    const pulses = n, m = maxRot(n);
+    let next = 1;
+    onRotTick = r => {
+      while (ok && next <= pulses && r <= m - 30 * next + 0.01) { clickSnd(); next++; }
+    };
+    await animateTo(0, 360);
+    onRotTick = null; animating = false;
+    if (ok) onDigit(digitOf(n));
+  }
+
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Escape" || e.key === "Backspace") && G.phase === "play") hangUp();
+  });
+
+  /* ---------- audio ---------- */
+  let AC = null, soundOn = true;
+  function ensureAudio() {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+    } catch (e) {}
+  }
+  function clickSnd(vol = .18) {
+    if (!AC || !soundOn) return;
+    try {
+      const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+      o.type = "square"; o.frequency.value = 900;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .025);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .03);
+    } catch (e) {}
+  }
+  function tone(freqs, dur, vol = .08) {
+    if (!AC || !soundOn) return;
+    try {
+      const t = AC.currentTime, g = AC.createGain();
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02);
+      g.gain.setValueAtTime(vol, t + dur - .03); g.gain.linearRampToValueAtTime(0, t + dur);
+      g.connect(AC.destination);
+      freqs.forEach(f => { const o = AC.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + dur); });
+    } catch (e) {}
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function ringback(times) {
+    for (let i = 0; i < times; i++) { tone([440, 480], 1.0); await sleep(1700); }
+  }
+  async function busyTone() {
+    for (let i = 0; i < 4; i++) { tone([480, 620], .25, .07); await sleep(500); }
+  }
+  $("soundBtn").onclick = () => {
+    soundOn = !soundOn; $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  };
+
+  /* ---------- game ---------- */
+  const NAMES = ["철수","영희","민수","지영","동현","수진","재훈","미영","성호","은정","상우","혜진","병철","경미","정훈","선영","태식","현주"];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const fmt = n => n.slice(0, 3) + "-" + n.slice(3);
+  const maskOne = n => { const i = Math.random() * n.length | 0; return n.slice(0, i) + "*" + n.slice(i + 1); };
+  const batchim = s => { const c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+  const ya = s => s + (batchim(s) ? "아" : "야");
+  const ine = s => s + (batchim(s) ? "이네" : "네");
+
+  const G = { phase: "start", friends: [], order: [], idx: 0, chances: 3, success: 0, dialed: "", memoSec: 60, count: 5, hintMax: 3, hintUsed: 0, lvl: "보통", results: {} };
+
+  function newFriends() {
+    const ex = [];
+    while (ex.length < 2) { const e = String(rnd(2, 9)) + rnd(0, 9) + rnd(0, 9); if (!ex.includes(e)) ex.push(e); }
+    const names = shuffle(NAMES).slice(0, G.count), nums = new Set();
+    return names.map(name => {
+      let num;
+      do { num = pick(ex) + String(rnd(0, 9999)).padStart(4, "0"); } while (nums.has(num));
+      nums.add(num);
+      return { name, num };
+    });
+  }
+
+  function renderHearts() {
+    [...$("hearts").querySelectorAll("span")].forEach((s, i) => s.classList.toggle("lost", i >= G.chances));
+    $("score").textContent = G.success;
+  }
+  function renderDialed() {
+    const d = G.dialed; let h = "";
+    for (let i = 0; i < 7; i++) {
+      if (i === 3) h += '<span class="dash">-</span>';
+      h += `<span class="slot">${d[i] ?? ""}</span>`;
+    }
+    $("dialed").innerHTML = h;
+  }
+  function bubble(text, cls = "", speaker = "", note = "") {
+    $("bubble").className = "bubble " + cls;
+    $("bubble").textContent = text; $("speaker").textContent = speaker; $("note").textContent = note;
+  }
+  function pop(text, cls = "", speaker = "", note = "") {
+    const el = $("callPop");
+    el.className = "show " + cls;
+    el.querySelector(".pText").className = "pText " + cls;
+    el.querySelector(".pText").textContent = text;
+    el.querySelector(".pSpeaker").textContent = speaker;
+    el.querySelector(".pSpeaker").style.display = speaker ? "" : "none";
+    el.querySelector(".pNote").textContent = note;
+  }
+  const unpop = () => $("callPop").classList.remove("show");
+  let flashT = null;
+  async function flash(text, cls = "", speaker = "", note = "", ms = 2200) {
+    clearTimeout(flashT);
+    pop(text, cls, speaker, note);
+    await new Promise(r => { flashT = setTimeout(r, ms); });
+    unpop();
+  }
+  const target = () => G.friends[G.order[G.idx]];
+
+  function bookHTML(showMarks, mask) {
+    let h = '<div class="title">친구들 전화번호</div>';
+    G.friends.forEach(f => {
+      const mk = showMarks ? (G.results[f.name] ? '<span class="mark" style="color:#2e7d4f">✔ 통화</span>' : '<span class="mark" style="color:#c0392b">✘</span>') : "";
+      h += `<div class="row"><span class="nm">${f.name}</span><span>${fmt(mask ? maskOne(f.num) : f.num)}${mk}</span></div>`;
+    });
+    return h;
+  }
+
+  let memoTimer = null;
+  function startGame(sec, count, lvl) {
+    ensureAudio();
+    G.memoSec = sec; G.count = count; G.lvl = lvl; $("total").textContent = count; G.friends = newFriends(); G.chances = 3; G.success = 0; G.results = {};
+    G.dialed = ""; G.phase = "memo";
+    renderHearts(); renderDialed();
+    $("mission").innerHTML = "수첩을 보고 외우는 중…<small>번호를 잘 외워 두세요</small>";
+    bubble("열심히 외우자! 같은 동네라 앞자리가 비슷한 집이 많아요.");
+    $("startOv").classList.add("hidden"); $("endOv").classList.add("hidden");
+    G.hintMax = 1; G.hintUsed = 0; renderHint();
+    $("memoTitle").textContent = "📒 전화번호 수첩";
+    $("memoSub").textContent = "수첩을 덮기 전에 잘 외워 두세요!";
+    showMemo(sec, startPlay);
+  }
+  function showMemo(sec, onClose, mask = false) {
+    $("memoBook").innerHTML = bookHTML(false, mask);
+    $("memoOv").classList.remove("hidden");
+    memoClose = onClose;
+    const t0 = Date.now(), bar = $("timerBar");
+    clearInterval(memoTimer);
+    const tick = () => {
+      const el = (Date.now() - t0) / 1000, left = 1 - el / sec;
+      bar.style.width = Math.max(0, left * 100) + "%";
+      $("memoSec").textContent = `⏱ ${Math.max(0, Math.ceil(sec - el))}초`;
+      if (left <= 0) closeMemo();
+    };
+    tick(); memoTimer = setInterval(tick, 100);
+  }
+  let memoClose = null;
+  function closeMemo() {
+    clearInterval(memoTimer);
+    $("memoOv").classList.add("hidden");
+    const f = memoClose; memoClose = null; f && f();
+  }
+  function renderHint() {
+    const left = G.hintMax - G.hintUsed;
+    $("hintLeft").textContent = `(${left}회)`;
+    $("hintBtn").disabled = left <= 0;
+  }
+  function useHint() {
+    if (G.phase !== "play" || animating || drag || G.hintUsed >= G.hintMax) return;
+    G.hintUsed++;
+    const sec = 10;
+    renderHint();
+    G.phase = "memo";
+    $("memoTitle").textContent = "📒 수첩 몰래 보기";
+    $("memoSub").textContent = `딱 한 번, ${sec}초만 볼 수 있어요!`;
+    showMemo(sec, () => { G.phase = "play"; }, true);
+  }
+  $("hintBtn").onclick = useHint;
+  function startPlay() {
+    G.order = shuffle([...Array(G.count).keys()]); G.idx = 0; G.phase = "play";
+    showMission();
+  }
+  function showMission() {
+    G.dialed = ""; renderDialed();
+    $("mission").innerHTML = `${target().name}에게 전화를 걸어라!<small>${G.idx + 1}/${G.count}번째 친구 · 기억나는 번호를 다이얼로 돌려 보세요</small>`;
+    bubble("뚜———— (발신음) 다이얼을 돌려 주세요.", "", "", "번호를 잘못 돌렸다면 ‘끊고 다시 걸기’를 누르세요. 7자리를 다 돌리면 전화가 걸려요.");
+  }
+  function hangUp() {
+    if (G.phase !== "play" || animating || !G.dialed) return;
+    G.dialed = ""; renderDialed(); clickSnd();
+    flash("철컥!", "", "", "수화기를 내렸다가 다시 들었어요. 처음부터 다시 돌리세요.", 1600);
+  }
+  $("hangBtn").onclick = hangUp;
+
+  function onDigit(d) {
+    if (G.phase !== "play") return;
+    G.dialed += d; renderDialed();
+    if (G.dialed.length === 7) placeCall();
+  }
+
+  const OK_LINES = [
+    n => `여보세요? 어, 너구나! 반가워! 이따 놀이터에서 만나자!`,
+    n => `여보세요~ ${n}인데요. 우와, 너야? 반가워! 숙제 다 했어?`,
+    n => `응 나야 나! 반가워~ 마침 심심했는데 잘 걸었다!`,
+    n => `여보세요? 반가워! 이따 딱지치기 하러 나와!`,
+    n => `어! 반가워! 내일 학교 갈 때 같이 가자!`,
+  ];
+  const STRANGERS = [
+    { who: "모르는 아저씨" },
+    { who: "모르는 할아버지" },
+    { who: "모르는 아줌마" },
+  ];
+
+  async function placeCall() {
+    G.phase = "calling";
+    const tgt = target(), num = G.dialed, who = G.friends.find(f => f.num === num);
+    $("handset").classList.add("lifted");
+    bubble("📞 통화 중…");
+    pop("뚜르르르… 뚜르르르…", "ring", "", `${fmt(num)} 로 거는 중`);
+    await ringback(2);
+    clickSnd();
+
+    if (who === tgt) {
+      if (Math.random() < .5) {
+        const m = `네~ ${ine(tgt.name)} 집입니다. 잠깐만~ ${ya(tgt.name)}, 전화 받아라!`;
+        pop(m, "", `${tgt.name} 엄마`);
+        await sleep(3300);
+      }
+      const line = pick(OK_LINES)(tgt.name);
+      pop(line, "ok", `${tgt.name} 😊`);
+      G.success++; G.results[tgt.name] = true; renderHearts();
+      await sleep(3600);
+      unpop();
+      $("handset").classList.remove("lifted");
+      G.idx++;
+      if (G.idx >= G.count) { await flash("친구들과 모두 통화했어요! 🎉", "ok", "", "", 2000); return endGame(true); }
+      G.phase = "play"; showMission();
+      return;
+    }
+
+    if (who) {
+      const line = "왜 전화했어. 바뻐.";
+      pop(line, "bad", `${who.name} 😒`, `앗, ${ine(who.name)} 집에 걸었어요!`);
+    } else {
+      const s = pick(STRANGERS), line = "장난치지마라!";
+      pop(line, "bad", `${s.who} 😠`, "모르는 집에 걸었어요…");
+    }
+    await sleep(1400);
+    await busyTone();
+    unpop();
+    G.chances--; renderHearts();
+    $("handset").classList.remove("lifted");
+    await sleep(250);
+    if (G.chances <= 0) {
+      await flash("기회를 다 써 버렸어요…", "bad", "", "", 2000);
+      return endGame(false);
+    }
+    G.dialed = ""; renderDialed();
+    await flash(`남은 기회 ${G.chances}번!`, "", "", `다시 ${tgt.name}에게 걸어 보세요.`, 2200);
+    G.phase = "play";
+    bubble("다이얼을 돌려 주세요.");
+  }
+
+  function endGame(win) {
+    G.phase = "end";
+    if (win) markSolved();
+    $("endEmoji").textContent = win ? "🎉" : "😢";
+    $("endTitle").textContent = win ? `친구 ${G.count}명과 모두 통화 성공!` : "기회를 다 써 버렸어요";
+    const lvl = G.lvl;
+    $("endText").textContent = win
+      ? `${lvl} 단계 클리어! 시연이 아빠만큼 기억력이 좋네요. 실수 ${3 - G.chances}번.`
+      : `${G.success}명과 통화했어요. 수첩을 다시 보고 도전해 보세요!`;
+    $("endBook").innerHTML = bookHTML(true);
+    $("mission").innerHTML = win ? "모두 통화 성공! 🎉<small>다시 도전해 보세요</small>" : "게임 끝<small>다시 도전해 보세요</small>";
+    setTimeout(() => $("endOv").classList.remove("hidden"), 500);
+  }
+
+  document.querySelectorAll("#startOv [data-sec]").forEach(b => b.onclick = () => startGame(+b.dataset.sec, +b.dataset.count, b.dataset.lvl));
+  $("memoDone").onclick = closeMemo;
+  $("againBtn").onclick = () => { G.hintUsed = 0; renderHint(); $("endOv").classList.add("hidden"); $("startOv").classList.remove("hidden"); };
+  renderDialed(); renderHearts();
+})();
+</script>
+</body>
+</html>
