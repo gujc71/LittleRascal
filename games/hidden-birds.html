@@ -56,6 +56,8 @@
   .btn{font-family:inherit;font-size:26px;border:none;border-radius:18px;padding:14px 44px;background:#43a047;color:#fff;box-shadow:0 5px 0 #2e7d32;cursor:pointer}
   .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #2e7d32}
   .best{font-size:18px;color:#8a6d4b}
+  #pauseBtn{font-family:inherit;border:none;cursor:pointer;color:#3b2a1a}
+  #pauseBtn:disabled{opacity:.4}
   .birdPanel{display:flex;align-items:center;gap:10px}
   .birdPanel .found{flex:1;background:#fff;border-radius:14px;height:56px;display:flex;align-items:center;justify-content:center;font-size:24px}
   .birdPanel .found b{color:#2e7d32;font-size:32px;font-weight:normal;margin:0 6px}
@@ -82,6 +84,7 @@
     <div class="pill">레벨 <b id="lv">1</b></div>
     <div class="pill">점수 <b id="sc">0</b></div>
     <div class="pill" id="hearts">❤️❤️❤️</div>
+    <button class="pill" id="pauseBtn" aria-label="중지">⏸</button>
   </div>
   <div class="timebar"><div id="time"></div></div>
   <div id="question">단풍잎 사이에 숨은 새를 찾아보세요!</div>
@@ -125,6 +128,13 @@
     <div class="best" id="bestStart"></div>
     <button class="btn" id="startBtn">시작하기</button>
   </div>
+  <div class="overlay hide" id="pauseScr">
+    <div class="big">⏸🐦</div>
+    <h1>잠깐 쉬는 중</h1>
+    <p id="pauseText"></p>
+    <button class="btn" id="resumeBtn">▶ 계속하기</button>
+    <a class="title-back" href="../index.html" style="font-size:18px">← 게임 목록으로</a>
+  </div>
   <div class="overlay hide" id="endScr">
     <div class="big">🍂🐦</div>
     <h1>오늘의 산책 끝!</h1>
@@ -141,7 +151,7 @@
 const NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('tree');
 const $=id=>document.getElementById(id);
-const S={level:1,score:0,lives:3,streak:0,input:'',timeLeft:0,timeMax:1,timer:null,birds:[],locked:true,phase:'home'};
+const S={level:1,score:0,lives:3,streak:0,input:'',timeLeft:0,timeMax:1,timer:null,birds:[],locked:true,phase:'home',paused:false,pauseAcc:0,pauseAt:0};
 /* ---------- sound ---------- */
 let ac=null;
 function beep(f=600,d=.08,type='sine',v=.15){
@@ -167,6 +177,7 @@ function drawTime(){
 function startTimer(sec,onOut){
   S.timeMax=S.timeLeft=sec;clearInterval(S.timer);drawTime();
   S.timer=setInterval(()=>{
+    if(S.paused)return;
     S.timeLeft=Math.max(0,S.timeLeft-.1);drawTime();
     if(S.timeLeft<=0){clearInterval(S.timer);onOut()}
   },100);
@@ -381,9 +392,10 @@ function startBonus(){
     }
   });
   S.bonusTarget=n;
-  const T=performance.now();
+  const T=performance.now();S.pauseAcc=0;
   (function frame(now){
-    const el_=now-T;let alive=false;
+    if(S.paused){requestAnimationFrame(frame);return}
+    const el_=now-T-S.pauseAcc;let alive=false;
     items.forEach(it=>{
       if(it.done)return;alive=true;
       const t=(el_-it.start)/it.dur;
@@ -511,7 +523,7 @@ $('zReset').addEventListener('click',()=>{resetView();beep(500,.03)});
 /* ---------- 새 누르기 ---------- */
 const onTree=(x,y)=>inCrown(x,y,1.08)||(x>172&&x<232&&y>300&&y<452);
 function handleTap(cx,cy){
-  if(S.phase!=='bird'||S.locked)return;
+  if(S.phase!=='bird'||S.locked||S.paused)return;
   const p=svgPoint(cx,cy);
   const u=unitsPerPx();
   let hit=null,hd=1e9;
@@ -536,6 +548,26 @@ function handleTap(cx,cy){
   beep(180,.12,'square',.08);
 }
 
+/* ---------- 중지 / 재개 ---------- */
+const canPause=()=>!S.paused&&!S.locked&&(S.phase==='bird'||S.phase==='bonus');
+function pauseGame(){
+  if(!canPause())return;
+  S.paused=true;S.pauseAt=performance.now();
+  ptrs.clear();tapCand=null;pinch=null;svg.classList.remove('dragging');
+  $('pauseText').innerHTML=`레벨 <b>${S.level}</b> · 점수 <b>${S.score}</b><br>쉬는 동안 시간은 멈춰 있어요.`;
+  $('pauseScr').classList.remove('hide');
+  beep(500,.08,'triangle');
+}
+function resumeGame(){
+  if(!S.paused)return;
+  S.pauseAcc+=performance.now()-S.pauseAt;S.paused=false;
+  $('pauseScr').classList.add('hide');
+  beep(700,.08,'triangle');
+}
+$('pauseBtn').addEventListener('click',()=>S.paused?resumeGame():pauseGame());
+$('resumeBtn').addEventListener('click',resumeGame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+
 /* ---------- 공통 ---------- */
 function setUI(kind){
   $('answerRow').style.display=kind==='pad'?'flex':'none';
@@ -555,7 +587,8 @@ function gameOver(){
   markSolved();
 }
 function start(){
-  Object.assign(S,{level:1,score:0,lives:3,streak:0,bonusCount:0,input:''});
+  Object.assign(S,{level:1,score:0,lives:3,streak:0,bonusCount:0,input:'',paused:false});
+  $('pauseScr').classList.add('hide');
   $('startScr').classList.add('hide');$('endScr').classList.add('hide');
   beep(700,.1,'triangle');
   newBirdLevel();
@@ -563,7 +596,7 @@ function start(){
 
 /* ---------- 숫자 입력 (보너스) ---------- */
 function key(k){
-  if(S.locked||S.phase!=='bonus')return;
+  if(S.locked||S.paused||S.phase!=='bonus')return;
   if(/^\d$/.test(k)){if(S.input.length<3){S.input=(S.input==='0'?'':S.input)+k;beep(720,.04)}}
   else if(k==='del'){S.input=S.input.slice(0,-1);beep(420,.04)}
   else if(k==='c'){S.input='';beep(420,.04)}
@@ -578,6 +611,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Backspace')key('del');
   else if(e.key==='Enter')key('ok');
   else if(e.key==='Escape')key('c');
+  else if(e.key==='p'||e.key==='P'||e.key===' '){e.preventDefault();S.paused?resumeGame():pauseGame()}
 });
 $('startBtn').addEventListener('click',start);
 $('againBtn').addEventListener('click',start);

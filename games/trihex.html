@@ -21,7 +21,11 @@
   #c{flex:1;width:100%;display:block}
   #help{font-size:12px;opacity:.7;text-align:center;padding:0 12px 10px}
   .ovl{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
-  #over{background:rgba(255,255,255,.75)}
+  #over,#pause{background:rgba(255,255,255,.75)}
+  #pause{background:rgba(255,255,255,.92)}
+  #pause h2{margin:0;font-size:34px;font-weight:400}
+  #pause p{margin:0;font-size:18px}
+  #resumeSaved{font-family:inherit;margin-top:6px}
   #over h2{margin:0;font-size:34px;font-weight:400}
   #over p{margin:0;font-size:18px}
   .row{display:flex;gap:10px}
@@ -47,6 +51,7 @@
 <div id="wrap">
   <header>
     <button class="mapbtn" id="toMap" aria-label="지도">🗺️</button>
+    <button class="mapbtn" id="pauseBtn" aria-label="중지">⏸</button>
     <div class="title">트라이헥스<small id="lvl">Lv.1 입문</small></div>
     <div class="scores"><div id="score">0</div><div id="best">최고 0</div></div>
   </header>
@@ -55,10 +60,13 @@
 </div>
 <div id="over" class="ovl"><h2>게임 끝! 🎉</h2><p id="final"></p>
   <div class="row"><button class="big" id="again">다시 하기</button><button class="big alt" id="overMap">🗺️ 지도</button></div></div>
+<div id="pause" class="ovl"><h2>⏸ 잠깐 쉬는 중</h2><p id="pauseInfo"></p>
+  <div class="row"><button class="big" id="resumeBtn">▶ 계속하기</button><button class="big alt" id="pauseMap">🗺️ 지도</button></div></div>
 <div id="map" class="ovl">
   <h1>🗺️ 트라이헥스 모험 지도</h1>
   <a href="../index.html" style="position:absolute;top:12px;left:12px;font-size:16px;color:#23395b;background:#fff;border:2px solid #23395b;border-radius:12px;padding:4px 10px;text-decoration:none">← 게임 목록</a>
   <div class="sub">레벨을 골라 출발하세요! 점수를 모아 다음 레벨에 닿으면 새 섬이 열려요.</div>
+  <button class="big" id="resumeSaved" style="display:none"></button>
   <div id="board"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="trail" d="" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>
 </div>
 <script src="lib/common.js"></script>
@@ -150,17 +158,49 @@ function canPlaceAny(p){
 }
 
 // ---- state
-let tray=[],score=0,combo=0,best=0,flashes=[],floats=[],drag=null,gameOver=true,banner=null;
+let tray=[],score=0,combo=0,best=0,flashes=[],floats=[],drag=null,gameOver=true,banner=null,paused=false;
 try{best=+localStorage.getItem('trihex_best')||0}catch(e){}
 function newTray(){
   const tries=level===0?30:1;
   for(let t=0;t<tries;t++){tray=Array.from({length:SLOTS},randPiece);if(tray.some(canPlaceAny))break;}
 }
 function start(l){
-  cells.forEach(c=>c.fill=null);score=0;combo=0;gameOver=false;placed=0;flashes=[];floats=[];
+  cells.forEach(c=>c.fill=null);score=0;combo=0;gameOver=false;paused=false;placed=0;flashes=[];floats=[];
   startLv=level=l;rotLeft=LV[l].rot;newTray();upd();theme();
   banner={txt:LV[l].icon+' '+LV[l].scene+' 출발!',t:performance.now()};
-  $('over').style.display='none';$('map').style.display='none';
+  $('over').style.display='none';$('map').style.display='none';$('pause').style.display='none';
+  saveGame();
+}
+// ---- 중지 / 재개 (판 저장)
+const SAVE='trihex_save';
+function saveGame(){
+  try{
+    if(gameOver){localStorage.removeItem(SAVE);return;}
+    localStorage.setItem(SAVE,JSON.stringify({cells:cells.map(c=>c.fill),tray,score,combo,level,startLv,rotLeft:rotLeft===Infinity?-1:rotLeft,placed}));
+  }catch(e){}
+}
+function loadGame(){
+  try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.cells&&s.cells.length===cells.length&&LV[s.level])return s;}catch(e){}
+  return null;
+}
+function pauseGame(){
+  if(gameOver||paused)return;
+  paused=true;drag=null;saveGame();
+  $('pauseInfo').textContent=LV[level].icon+' Lv.'+(level+1)+' '+LV[level].name+' · 점수 '+score;
+  $('pause').style.display='flex';
+}
+function resumeGame(){
+  if(!paused)return;paused=false;$('pause').style.display='none';
+}
+function resumeSaved(){
+  const s=loadGame();if(!s)return;
+  cells.forEach((c,k)=>c.fill=s.cells[k]);tray=s.tray;score=s.score;combo=s.combo;placed=s.placed;
+  startLv=s.startLv;level=s.level;rotLeft=s.rotLeft<0?Infinity:s.rotLeft;
+  gameOver=false;paused=false;flashes=[];floats=[];drag=null;
+  theme();upd();
+  banner={txt:'▶ 이어서 해요!',t:performance.now()};
+  $('over').style.display='none';$('map').style.display='none';$('pause').style.display='none';
+  checkStuck();
 }
 function theme(){
   const L=LV[level];document.body.style.background=L.bg;
@@ -183,7 +223,7 @@ function dropStones(){
   if(L.n)addFloat('🪨 돌이 생겼어요',0,true);
 }
 function endGame(){
-  gameOver=true;
+  gameOver=true;saveGame();
   if(score>bestBy[startLv]){bestBy[startLv]=score;save();}
   setTimeout(()=>{$('final').textContent=LV[startLv].icon+' '+LV[startLv].name+'에서 출발 · 점수 '+score;$('over').style.display='flex';},600);
 }
@@ -208,7 +248,7 @@ function commit(slot,list){
   tray[slot]=null;placed++;
   upd();dropStones();
   if(tray.every(x=>!x))newTray();
-  checkStuck();
+  checkStuck();saveGame();
 }
 function addFloat(txt,k,top){floats.push({txt,k,top,t:performance.now()});}
 
@@ -314,7 +354,7 @@ function frame(){
 // ---- input
 function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 cv.addEventListener('pointerdown',e=>{
-  if(gameOver)return;const [x,y]=pos(e);
+  if(gameOver||paused)return;const [x,y]=pos(e);
   if(Math.abs(y-trayY)>trayH/2)return;
   const slot=Math.min(SLOTS-1,Math.max(0,Math.floor((x-8)/((W-16)/SLOTS))));if(!tray[slot])return;
   drag={slot,x,y,sx:x,sy:y,moved:false};cv.setPointerCapture(e.pointerId);
@@ -324,7 +364,7 @@ cv.addEventListener('pointerup',()=>{
   if(!drag)return;const d=drag;
   if(!d.moved){const p=tray[d.slot];drag=null;
     if(!p.bomb){
-      if(rotLeft>0){p.cells=rot(p.cells);if(rotLeft!==Infinity)rotLeft--;upd();checkStuck();}
+      if(rotLeft>0){p.cells=rot(p.cells);if(rotLeft!==Infinity)rotLeft--;upd();checkStuck();saveGame();}
       else addFloat('돌리기를 다 썼어요',0,true);
     }
     return;}
@@ -346,10 +386,22 @@ function buildMap(){
     bd.appendChild(b);
   });
 }
-function showMap(){gameOver=true;drag=null;buildMap();$('over').style.display='none';$('map').style.display='flex';}
+function showMap(){
+  gameOver=true;paused=false;drag=null;buildMap();
+  const s=loadGame(),rb=$('resumeSaved');
+  if(s){rb.textContent='▶ 이어하기 · '+LV[s.level].icon+' Lv.'+(s.level+1)+' · 점수 '+s.score;rb.style.display='';}
+  else rb.style.display='none';
+  $('over').style.display='none';$('pause').style.display='none';$('map').style.display='flex';
+}
 $('again').onclick=()=>start(startLv);
 $('overMap').onclick=showMap;
-$('toMap').onclick=()=>{if(!gameOver&&score>bestBy[startLv]){bestBy[startLv]=score;save();}showMap();};
+$('toMap').onclick=()=>{if(!gameOver){saveGame();if(score>bestBy[startLv]){bestBy[startLv]=score;save();}}showMap();};
+$('pauseBtn').onclick=()=>paused?resumeGame():pauseGame();
+$('resumeBtn').onclick=resumeGame;
+$('pauseMap').onclick=()=>$('toMap').onclick();
+$('resumeSaved').onclick=resumeSaved;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
+window.addEventListener('pagehide',saveGame);
 window.addEventListener('resize',layout);
 layout();upd();showMap();requestAnimationFrame(frame);
 })();
