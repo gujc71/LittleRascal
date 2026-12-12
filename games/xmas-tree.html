@@ -144,7 +144,11 @@ button{cursor:pointer}
 @keyframes dockup{from{transform:translateY(28px);opacity:0}}
 @media (max-width:859px){
   .drawer #selbar{position:static;transform:none;width:100%;max-width:none;border-radius:0;box-shadow:none;background:transparent;justify-content:space-around;padding:8px 10px 4px}
+  /* 탭 줄과 수정 툴바가 같은 자리에서 번갈아 보이므로 높이를 똑같이 고정한다. 다르면 무대 높이가 바뀌어 트리가 위아래로 흔들린다 */
+  .drawer .tabs,.drawer #selbar{height:58px;flex-wrap:nowrap;align-items:center}
   .drawer:not(.editing) #selbar{display:none}
+  /* 장식을 끄는 동안 툴바를 숨겨도 자리는 남겨 둔다(높이가 빠지면 무대가 커지며 트리가 흔들린다) */
+  .drawer.editing #selbar[hidden]{display:flex;visibility:hidden}
   .drawer.editing .tabs{display:none}
   .drawer.editing #selbar{animation:dockup .4s ease}
   .drawer:not(.editing) .tabs{animation:dockup .4s ease}
