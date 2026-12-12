@@ -64,7 +64,9 @@ button{cursor:pointer}
 </defs></svg>
 
 <style>
-.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding-top:env(safe-area-inset-top);background:var(--forest)}
+/* 화면 네 모서리에 붙여 고정한다. 높이를 vh/dvh/스크립트로 재면 옛 브라우저나 설치한 앱(PWA)에서
+   실제 보이는 영역보다 커져, 아래 서랍(탭·수정 툴바)이 내비게이션 바 뒤로 밀려 사라졌다 */
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top);background:var(--forest)}
 .top{display:flex;align-items:center;gap:6px;padding:8px max(10px,env(safe-area-inset-left)) 8px 14px;background:var(--forest);color:var(--cream)}
 .mark{flex:none;width:26px;height:30px}
 #name{flex:1 1 90px;font-family:Jua,sans-serif;font-size:22px;background:transparent;border:0;border-bottom:2px dashed transparent;padding:4px 2px;min-height:44px;color:var(--cream);text-overflow:ellipsis}
@@ -183,7 +185,7 @@ button{cursor:pointer}
 </main>
 
 <style>
-.drawer{background:var(--cream);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -8px 24px rgba(0,0,0,.18);position:relative;z-index:1}
+.drawer{background:var(--cream);padding-bottom:max(6px,env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.18);position:relative;z-index:1}
 .view .drawer,.view #selbar{display:none}
 .view .stage{border-radius:0}
 .tabs{display:flex;gap:2px;overflow-x:auto;padding:10px 10px 4px;scrollbar-width:none}
@@ -866,24 +868,57 @@ async function copyText(t){
   const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok;
 }
-/* 공유 주소의 #t= 뒤에 트리 상태를 담는다. 압축(deflate-raw)이 되면 'z', 안 되면 'j' 접두어로 그대로 담는다. */
+/* 공유 주소의 #t= 뒤에 트리 상태를 담는다. 주소를 짧게 하려고 이름표 없이 숫자만 바이트로 늘어놓는다.
+   접두어 'b' = 바이트를 압축(deflate-raw)한 것, 'B' = 압축하지 않은 것(압축이 안 되거나 더 길어질 때).
+   예전 링크의 'z'(압축한 JSON), 'j'(JSON)도 계속 읽는다.
+   ※ 트리·배경·장식 종류는 목록에서의 순서(번호)로 담기므로, 새 항목은 각 목록의 맨 뒤에만 추가할 것. */
+const PACK=[['tree',TREES],['shape',SHAPES],['style',STYLES],['bg',BGS],['lights',LIGHTS],['garland',GARL]];
+const TYPES=Object.keys(CAT);
+function packTree(st){
+  const out=[],u8=n=>out.push(n&255),vu=n=>{n=Math.max(0,Math.round(n));while(n>127){out.push(n&127|128);n=Math.floor(n/128)}out.push(n)};
+  const vz=n=>{n=Math.round(n);vu(n<0?-2*n-1:2*n)},str=t=>{const b=new TextEncoder().encode(t);vu(b.length);for(const x of b)out.push(x)};
+  u8(1);u8(st.snow?1:0);
+  for(const [k,o] of PACK)u8(Math.max(0,Object.keys(o).indexOf(st[k])));
+  str(st.name);vu(st.items.length);
+  for(const it of st.items){
+    vu(TYPES.indexOf(it.t));vz(it.x);vz(it.y);u8(Math.round(it.s*50));vz(it.r);
+    u8((it.c?1:0)|(it.m?2:0));
+    if(it.c)for(let i=1;i<7;i+=2)u8(parseInt(it.c.slice(i,i+2),16));
+    if(it.m)str(it.m.text);
+  }
+  return new Uint8Array(out);
+}
+function unpackTree(b){
+  let p=0;const u8=()=>{if(p>=b.length)throw new Error('short');return b[p++]},vu=()=>{let n=0,m=1,x;do{x=u8();n+=(x&127)*m;m*=128}while(x&128);return n};
+  const vz=()=>{const n=vu();return n&1?-(n+1)/2:n/2},str=()=>{const n=vu();if(p+n>b.length)throw new Error('short');const t=new TextDecoder().decode(b.subarray(p,p+n));p+=n;return t};
+  if(u8()!==1)throw new Error('version');
+  const st={snow:!!(u8()&1)};
+  for(const [k,o] of PACK)st[k]=Object.keys(o)[u8()];
+  st.name=str();const n=vu();st.items=[];
+  for(let i=0;i<n;i++){
+    const it={id:i+1,t:TYPES[vu()],x:vz(),y:vz(),s:u8()/50,r:vz()},f=u8();
+    if(f&1)it.c='#'+[u8(),u8(),u8()].map(x=>x.toString(16).padStart(2,'0')).join('');
+    if(f&2)it.m={text:str()};
+    st.items.push(it);
+  }
+  return st;
+}
 const b64u={
   enc(bytes){let b='';for(let i=0;i<bytes.length;i+=0x8000)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec(str){const b=atob(str.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 };
 async function pipeBytes(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())}
 async function encodeTree(st){
-  const r=v=>Math.round(v*10)/10;
-  const o={...st,items:st.items.map(it=>({...it,x:r(it.x),y:r(it.y),s:Math.round(it.s*100)/100,r:Math.round(it.r)}))};
-  const raw=new TextEncoder().encode(JSON.stringify(o));
-  if(typeof CompressionStream==='function'){try{return 'z'+b64u.enc(await pipeBytes(raw,new CompressionStream('deflate-raw')))}catch(e){}}
-  return 'j'+b64u.enc(raw);
+  const raw=packTree(st);
+  if(typeof CompressionStream==='function'){try{const z=await pipeBytes(raw,new CompressionStream('deflate-raw'));if(z.length<raw.length)return 'b'+b64u.enc(z)}catch(e){}}
+  return 'B'+b64u.enc(raw);
 }
 async function decodeTree(code){
-  let bytes=b64u.dec(code.slice(1));
-  if(code[0]==='z')bytes=await pipeBytes(bytes,new DecompressionStream('deflate-raw'));
-  else if(code[0]!=='j')throw new Error('bad code');
-  return JSON.parse(new TextDecoder().decode(bytes));
+  const k=code[0];let bytes=b64u.dec(code.slice(1));
+  if(k==='b'||k==='z')bytes=await pipeBytes(bytes,new DecompressionStream('deflate-raw'));
+  if(k==='b'||k==='B')return unpackTree(bytes);
+  if(k==='z'||k==='j')return JSON.parse(new TextDecoder().decode(bytes));
+  throw new Error('bad code');
 }
 /* 공유 창(navigator.share)은 버튼을 누른 그 순간에 바로 불러야 브라우저가 막지 않는다(특히 사파리).
    그래서 트리가 바뀔 때마다 공유 주소를 미리 만들어 두고, 누를 때는 기다리지 않고 바로 쓴다. */
